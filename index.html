@@ -596,6 +596,7 @@ html.ancha .align{white-space:nowrap}html.ancha .ba{justify-content:flex-end}htm
     <p class="adult" id="hwA"></p>
     <div class="mon" id="mon">Mueve cualquier control de la Hercules…</div>
     <p class="adult" id="hwD"></p>
+    <button id="sndFix" style="margin-bottom:8px">Recuperar el sonido</button>
     <button id="hwR">Buscar otra vez</button>
     <label class="chk"><input type="checkbox" id="inv"> Invertir el fader de velocidad</label>
     <button id="hwC">Cerrar</button>
@@ -1161,7 +1162,19 @@ function setHw(st,names){hwState=st;const t=HWTXT[st];$('#hwT').textContent=t[0]
  $('#hwP').textContent=t[1]+(names?' ('+names+')':'');$('#hwA').textContent=st==='blocked'&&location.protocol==='https:'?'Para mayores: falta el permiso de dispositivos MIDI. En Chrome, toca el icono a la izquierda de la dirección, entra en Permisos, permite los dispositivos MIDI y pulsa Buscar otra vez.':t[2];hwDiag()}
 /* datos para una foto: cómo se abrió la página, permiso, error y mensajes recibidos */
 const HWOPEN={'https:':'página web','http:':'página web sin https','file:':'archivo de Chrome','content:':'archivo abierto desde otra app'};
-function hwDiag(){$('#hwD').textContent='Datos: '+['versión 28-dic c',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n,ctx&&'sonido '+({running:'en marcha',suspended:'parado',interrupted:'interrumpido'}[ctx.state]||ctx.state),'imagen '+Math.round(1000/media)+' por segundo',ctx&&'cortes '+SND.cuts+(SND.last?' (último: '+SND.last+')':''),ctx&&S.a.fad<.03&&S.b.fad<.03&&'volúmenes a cero',(scr.a||scr.b)&&'plato tocado',(K.a.brk||K.b.brk)&&'freno apretado'].filter(Boolean).join(' · ')}
+/* qué está saliendo de verdad y qué mandos están cambiando el sonido: sirve para distinguir un fallo de la mesa de uno del altavoz */
+function sndInfo(){if(!ctx||!K.a.ana)return[];const o=[],pc=v=>Math.round(v*100)+'%';
+ const pk=an=>{an.getFloatTimeDomainData(buf);let p=0;for(const v of buf){if(!Number.isFinite(v))return'roto';p=Math.max(p,Math.abs(v))}return pc(p)};
+ o.push('señal '+pk(mAna)+' (A '+pk(K.a.ana)+', B '+pk(K.b.ana)+')','retardo '+Math.round(((ctx.outputLatency||0)+(ctx.baseLatency||0))*1000)+' ms a '+ctx.sampleRate);
+ for(const d of['a','b']){const s=S[d],k=K[d],D=d.toUpperCase(),fx=['eco','cueva','robot','freno'].filter((_,i)=>k.fxT&&k.fxT[i]);
+  o.push(D+(s.play?' sonando':' parado')+' vol '+pc(s.fad)+' filtro '+pc(s.fil)+' graves '+pc(s.lo)+' medios '+pc(s.mid)+' agudos '+pc(s.hi)+(k.lop?' loop':'')+(fx.length?' efecto '+fx.join('+'):''))}
+ o.push('tobogán '+pc(S.x));return o}
+/* botón Recuperar el sonido: suelta efectos y loops, centra filtro y ecualizador, sube lo que esté a cero y reabre la salida de audio */
+function sndFix(){if(!ctx)return;for(const d of['a','b']){const s=S[d];scr[d]=null;loopOff(d);for(let n=0;n<4;n++){padUp(d,n);fxOff(d,n,true)}
+  s.fil=s.lo=s.mid=s.hi=.5;s.voz=s.mus=false;if(s.fad<.3)s.fad=.8;K[d].bend=0}
+ S.x=.5;if(S.master<.3)S.master=.75;redraw();SND.wake(true).then(hwDiag);toast('Sonido recuperado: mandos en el centro y efectos quitados.')}
+$('#sndFix').addEventListener('click',sndFix);
+function hwDiag(){$('#hwD').textContent='Datos: '+['versión 28-dic d',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n,ctx&&'sonido '+({running:'en marcha',suspended:'parado',interrupted:'interrumpido'}[ctx.state]||ctx.state),'imagen '+Math.round(1000/media)+' por segundo',ctx&&'cortes '+SND.cuts+(SND.last?' (último: '+SND.last+')':''),ctx&&S.a.fad<.03&&S.b.fad<.03&&'volúmenes a cero',(scr.a||scr.b)&&'plato tocado',(K.a.brk||K.b.brk)&&'freno apretado',...sndInfo()].filter(Boolean).join(' · ')}
 setHw('off');
 setInterval(()=>{if($('#hwV').classList.contains('open'))hwDiag()},700);
 $('#hw').addEventListener('click',()=>{setHw(hwState,hwNames);openVeil($('#hwV'),$('#hwC'))});
