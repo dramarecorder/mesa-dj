@@ -1102,11 +1102,18 @@ function renderLib(){const ul=$('#libL');
 $('#libL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=LIB[+b.dataset.i];
  if(b.dataset.x)return libDel(s);closeV();loadInto(b.dataset.d,s)});
 function openLib(d){libDeck=d||null;$('#libP').textContent=d?`Elige una canción para el plato ${d.toUpperCase()} y pulsa ${d.toUpperCase()}.`:'Elige una canción y pulsa A o B para ponerla en ese plato.';renderLib();openVeil($('#libV'))}
-$('#libAdd').addEventListener('click',()=>$('#file').click());
-$('#file').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+/* en Android, el selector normal pregunta primero "Grabadora / Fotos y vídeos"; este otro abre directamente los archivos */
+$('#libAdd').addEventListener('click',async()=>{
+ if(/Android/i.test(navigator.userAgent)&&window.showOpenFilePicker){
+  try{const hs=await showOpenFilePicker({multiple:true,types:[{description:'Música',accept:{'audio/*':['.mp3','.wav','.ogg','.m4a','.flac','.aac']}}]});
+   return addSongs(await Promise.all(hs.map(h=>h.getFile())))}
+  catch(e){if(e.name==='AbortError')return;console.warn(e)}}
+ $('#file').click()});
+$('#file').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';addSongs(fs)});
+function addSongs(fs){if(!fs.length)return;
  let first=null;for(const f of fs){const s={id:Date.now()+Math.random(),name:f.name.replace(/\.[^.]+$/,''),blob:f,bpm:0};LIB.push(s);libSave(s);first=first||s}
  libSel=LIB.indexOf(first);renderLib();
- if(libDeck){closeV();loadInto(libDeck,first)}else toast('Canción añadida. Pulsa A o B para ponerla.')});
+ if(libDeck){closeV();loadInto(libDeck,first)}else toast('Canción añadida. Pulsa A o B para ponerla.')}
 function libBrowse(n){if(!$('#libV').classList.contains('open'))openLib(null);libSel=Math.max(0,Math.min(LIB.length-1,libSel+n));renderLib()}
 
 /* ---------- controladora Hercules por Web MIDI ---------- */
