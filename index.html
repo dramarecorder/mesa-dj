@@ -6,7 +6,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffcf3a"><meta name="robots" content="noindex">
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>
+/* Se actualiza sola: si llega una versión nueva antes de encender la mesa, recarga; si ya suena, avisa y no interrumpe */
+if('serviceWorker' in navigator){const sw=navigator.serviceWorker,habia=!!sw.controller;let hecho=false;
+ const apagada=()=>{const s=document.getElementById('start');return !!s&&!s.classList.contains('off')&&!document.getElementById('power').disabled};
+ sw.addEventListener('controllerchange',()=>{if(!habia||hecho)return;hecho=true;
+  if(apagada())location.reload();
+  else{const d=document.createElement('div');d.textContent='Hay una versión nueva de la mesa. Saldrá la próxima vez que la abras.';d.setAttribute('role','status');
+   d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99;background:#1f1a10;color:#fffaf0;padding:12px 18px;border-radius:14px;font:700 16px Nunito,sans-serif;max-width:90vw;pointer-events:none';document.body.append(d);setTimeout(()=>d.remove(),6000)}});
+ addEventListener('load',()=>sw.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{}))}
+</script>
 <title>Mi mesa de DJ</title>
 <meta name="claude:search" content="Mesa de mezclas de DJ para niños, en español, que suena de verdad, con caja de ritmos de 16 pasos que sigue el tempo de los platos. Dos platos con canciones de ejemplo o tus propias canciones, ecualizador, filtro, faders, crossfader, velocidad y scratch con el dedo, con luces de nivel reales, efectos (eco, cueva, robot, freno), sonidos de sampler, loops y grabación de la mezcla. Se conecta a una controladora de DJ por cable (Web MIDI) y trae un tutorial con retos y ayudas para cada control.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
