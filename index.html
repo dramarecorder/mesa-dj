@@ -334,6 +334,8 @@ html.fit:not(.port) .recw .q{display:none}html.fit:not(.port) .hw span{max-width
 <style id="skins">
 @import url("https://fonts.googleapis.com/css2?family=Lilita+One&display=swap");
 /* ===== SKINS: solo cambian el aspecto (colores y texturas), nunca la colocación ===== */
+/* a pantalla completa se quita el título: los botones caben en una fila y la mesa sale más grande */
+:fullscreen header h1{display:none}@media(display-mode:fullscreen){header h1{display:none}}
 .skb{border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:0;width:48px;min-height:44px;font-size:22px;line-height:1;flex:none}
 .skv{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:40}
 .skv.open{display:flex}
@@ -526,6 +528,7 @@ html.fit:not(.port) header .tabs button{min-height:28px;padding:2px 10px}
   <div class="recw"><button class="rec" id="rec" aria-pressed="false"><i></i><span id="recT">Grabar</span></button><button class="q" data-h="grabar" aria-label="¿Para qué sirve?">?</button></div>
   <button class="learn" id="learn">¡Aprende a ser DJ!</button>
   <button class="skb" id="skinBtn" title="Cambiar el aspecto (skin)" aria-label="Cambiar el aspecto de la mesa">🎨</button>
+  <button class="skb" id="fsBtn" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button class="reset" id="reset">Empezar de nuevo</button>
 </header>
 
@@ -694,6 +697,12 @@ function fitMesa(){const R=document.documentElement,m=$('#mesa'),W=innerWidth,H=
  if(!small){m.style.zoom='';if(W>H){const top=m.getBoundingClientRect().top+scrollY,mh=m.offsetHeight;if(top+mh>H-6)m.style.zoom=Math.max(.6,(H-top-10)/mh)}return}
  m.style.zoom=1;const mh=m.offsetHeight,hh=$('header').offsetHeight+(H>W?$('.rot').offsetHeight:0)+12;
  let z=(W-16)/1240;if(H<=W)z=Math.min(z,(H-hh)/mh);m.style.zoom=Math.max(.2,Math.min(1,z));}
+/* pantalla completa: el mismo botón entra y sale; se esconde si el navegador no la tiene */
+{const b=$('#fsBtn'),R=document.documentElement,PF='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',PX='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5';
+ if(document.fullscreenEnabled&&R.requestFullscreen)b.hidden=false;
+ b.addEventListener('click',()=>{const p=document.fullscreenElement?document.exitFullscreen():R.requestFullscreen({navigationUI:'hide'});p&&p.catch(()=>toast('Este navegador no deja poner la pantalla completa.'))});
+ document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement,t=on?'Salir de pantalla completa':'Pantalla completa';
+  b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',t);b.title=t;b.querySelector('path').setAttribute('d',on?PX:PF);setTimeout(fitMesa,200)})}
 addEventListener('resize',fitMesa);addEventListener('orientationchange',()=>setTimeout(fitMesa,200));fitMesa();setTimeout(fitMesa,300);
 $('#qtg').addEventListener('click',e=>{const off=document.body.classList.toggle('help-off');e.currentTarget.textContent=off?'Mostrar los ?':'Ocultar los ?';e.currentTarget.setAttribute('aria-pressed',!off)});
 /* controles que imitan la Hercules (sin sonido propio todavía) */
@@ -1095,7 +1104,7 @@ function setHw(st,names){hwState=st;const t=HWTXT[st];$('#hwT').textContent=t[0]
  $('#hwP').textContent=t[1]+(names?' ('+names+')':'');$('#hwA').textContent=st==='blocked'&&location.protocol==='https:'?'Para mayores: falta el permiso de dispositivos MIDI. En Chrome, toca el icono a la izquierda de la dirección, entra en Permisos, permite los dispositivos MIDI y pulsa Buscar otra vez.':t[2];hwDiag()}
 /* datos para una foto: cómo se abrió la página, permiso, error y mensajes recibidos */
 const HWOPEN={'https:':'página web','http:':'página web sin https','file:':'archivo de Chrome','content:':'archivo abierto desde otra app'};
-function hwDiag(){$('#hwD').textContent='Datos: '+['versión 26-dic',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n].filter(Boolean).join(' · ')}
+function hwDiag(){$('#hwD').textContent='Datos: '+['versión 28-dic',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n].filter(Boolean).join(' · ')}
 setHw('off');
 $('#hw').addEventListener('click',()=>{setHw(hwState,hwNames);openVeil($('#hwV'),$('#hwC'))});
 let hwNames='';
