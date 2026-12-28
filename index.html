@@ -641,7 +641,7 @@ const HELP={
  plato:["El plato","Aquí gira tu canción, como un disco de verdad. Si pones el dedo encima, la música se para. Si lo mueves hacia delante y hacia atrás, ¡haces scratch!","Para mayores: plato o jog wheel. En la Hercules, tocando la parte de arriba del plato haces scratch; girando el borde, empujas o frenas un poquito la canción."],
  play:["Play","Pulsa para que la canción empiece a sonar. Púlsalo otra vez y se para.","Para mayores: botón Play/Pause del deck."],
  cargar:["Cargar canción","Elige qué canción va en este plato: una de ejemplo o una tuya de la tablet. Las tuyas se quedan guardadas en la lista para la próxima vez.","Para mayores: botón Load. En la Hercules, gira la rueda Browse para elegir y pulsa LOAD A o LOAD B."],
- vel:["Velocidad","Hace que la canción vaya más rápido o más despacio. Los DJ lo usan para que las dos canciones caminen al mismo paso, como dos amigos andando juntos.","Para mayores: pitch o tempo fader, ±8 %. Como en un vinilo, cambia a la vez la velocidad y el tono. La pantalla del plato enseña los BPM."],
+ vel:["Velocidad","Hace que la canción vaya más rápido o más despacio. Los DJ lo usan para que las dos canciones caminen al mismo paso, como dos amigos andando juntos.","Para mayores: hacia abajo va más rápido y hacia arriba más despacio, igual que en la Hercules. Es el pitch o tempo fader, ±8 %. Como en un vinilo, cambia a la vez la velocidad y el tono. La pantalla del plato enseña los BPM."],
  agudos:["Agudos","Son los sonidos finitos y brillantes: los platillos, los silbidos, los pajaritos. Gira a la derecha para oír más, a la izquierda para oír menos.","Para mayores: EQ High, un filtro shelving desde unos 3.500 Hz. Del todo a la izquierda casi los quita."],
  medios:["Medios","Aquí están las voces y casi todos los instrumentos, como la guitarra o el piano.","Para mayores: EQ Mid, centrado en unos 1.000 Hz."],
  graves:["Graves","Son los sonidos gordos que retumban en la barriga: el bombo y el bajo. ¡Bum, bum!","Para mayores: EQ Low, por debajo de unos 220 Hz. Los DJ suelen quitar graves a una canción mientras entra la otra."],
@@ -740,31 +740,31 @@ document.addEventListener('click',e=>{const m=e.target.closest('.mode');if(m){mo
 setInterval(()=>{for(const d of['a','b']){const o=d==='a'?'b':'a';
  let up=false,dn=false,ok=false;
  if(K[d].song&&K[o].song&&S[d].play&&S[o].play){const e1=K[d].song.bpm*(.92+S[d].vel*.16),e2=K[o].song.bpm*(.92+S[o].vel*.16),df=e1-e2;
-  if(Math.abs(df)<.6)ok=true;else if(df<0)up=true;else dn=true}
+  if(Math.abs(df)<.6)ok=true;else if(df<0)dn=true;else up=true}/* abajo = más rápido, como en la Hercules */
  $('#'+d+'-tup').classList.toggle('on',up);$('#'+d+'-tdn').classList.toggle('on',dn);$('#'+d+'-tok').classList.toggle('on',ok);
  $('#'+d+'-bl').classList.toggle('ok',ok);$('#'+d+'-br').classList.toggle('ok',ok)}},250);
 /* ---------- controles en pantalla ---------- */
 const C={},B={};
-function bind(id,get,set,{type='knob',def=.5,step=.05,fmt}={}){
+function bind(id,get,set,{type='knob',def=.5,step=.05,fmt,rev}={}){/* rev: el máximo está abajo, como el tempo de la Hercules */
  const el=document.getElementById(id);
  const draw=()=>{const v=get();
   if(type==='knob')el.style.setProperty('--v',v);
   else{const cap=el.querySelector('.cap');
-   if(type==='v'){const r=el.clientHeight-20;cap.style.top=(10+(1-v)*r)+'px'}
+   if(type==='v'){const r=el.clientHeight-20;cap.style.top=(10+(rev?v:1-v)*r)+'px'}
    else{const r=el.clientWidth-24;cap.style.left=(12+v*r)+'px'}}
   el.setAttribute('aria-valuenow',Math.round(v*100));fmt&&fmt(v)};
  const put=v=>{set(Math.min(1,Math.max(0,v)));draw()};
  let sy,sv;
  const fromPt=e=>{const r=el.getBoundingClientRect();
-  return type==='v'?1-(e.clientY-r.top-10)/(r.height-20):(e.clientX-r.left-12)/(r.width-24)};
+  const y=(e.clientY-r.top-10)/(r.height-20);return type==='v'?(rev?y:1-y):(e.clientX-r.left-12)/(r.width-24)};
  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);el.focus({preventScroll:true});
-  if(type==='knob'){sy=e.clientY;sv=get()}else put(fromPt(e))});
+  if(type==='knob'){sy=e.clientY-e.clientX;sv=get()}else put(fromPt(e))});
  el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;
-  type==='knob'?put(sv+(sy-e.clientY)/160):put(fromPt(e))});
+  type==='knob'?put(sv+(sy-e.clientY+e.clientX)/160):put(fromPt(e))});
  el.addEventListener('dblclick',()=>put(def));
  el.addEventListener('keydown',e=>{const k=e.key;
-  if(k==='ArrowUp'||k==='ArrowRight'){put(get()+step);e.preventDefault()}
-  else if(k==='ArrowDown'||k==='ArrowLeft'){put(get()-step);e.preventDefault()}
+  if(k===(rev?'ArrowDown':'ArrowUp')||k==='ArrowRight'){put(get()+step);e.preventDefault()}
+  else if(k===(rev?'ArrowUp':'ArrowDown')||k==='ArrowLeft'){put(get()-step);e.preventDefault()}
   else if(k==='Home'){put(def);e.preventDefault()}});
  C[id]=draw;B[id]=put;
 }
@@ -776,7 +776,7 @@ for(const d of['a','b']){
  bind(d+'-lo',()=>s().lo,v=>s().lo=v);
  bind(d+'-fil',()=>s().fil,v=>s().fil=v);
  bind(d+'-fad',()=>s().fad,v=>s().fad=v,{type:'v',def:.8});
- bind(d+'-vel',()=>s().vel,v=>s().vel=v,{type:'v',fmt:v=>$('#'+d+'-velt').textContent=Math.round(92+v*16)+'%'});
+ bind(d+'-vel',()=>s().vel,v=>s().vel=v,{type:'v',rev:true,fmt:v=>$('#'+d+'-velt').textContent=Math.round(92+v*16)+'%'});
  $('#'+d+'-play').addEventListener('click',()=>togglePlay(d));
  $('#'+d+'-load').addEventListener('click',()=>openLib(d));
  $('#'+d+'-cue').addEventListener('click',()=>cue(d));
@@ -1174,7 +1174,7 @@ function sndFix(){if(!ctx)return;for(const d of['a','b']){const s=S[d];scr[d]=nu
   s.fil=s.lo=s.mid=s.hi=.5;s.voz=s.mus=false;if(s.fad<.3)s.fad=.8;K[d].bend=0}
  S.x=.5;if(S.master<.3)S.master=.75;redraw();SND.wake(true).then(hwDiag);toast('Sonido recuperado: mandos en el centro y efectos quitados.')}
 $('#sndFix').addEventListener('click',sndFix);
-function hwDiag(){$('#hwD').textContent='Datos: '+['versión 28-dic d',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n,ctx&&'sonido '+({running:'en marcha',suspended:'parado',interrupted:'interrumpido'}[ctx.state]||ctx.state),'imagen '+Math.round(1000/media)+' por segundo',ctx&&'cortes '+SND.cuts+(SND.last?' (último: '+SND.last+')':''),ctx&&S.a.fad<.03&&S.b.fad<.03&&'volúmenes a cero',(scr.a||scr.b)&&'plato tocado',(K.a.brk||K.b.brk)&&'freno apretado',...sndInfo()].filter(Boolean).join(' · ')}
+function hwDiag(){$('#hwD').textContent='Datos: '+['versión 28-dic e',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n,ctx&&'sonido '+({running:'en marcha',suspended:'parado',interrupted:'interrumpido'}[ctx.state]||ctx.state),'imagen '+Math.round(1000/media)+' por segundo',ctx&&'cortes '+SND.cuts+(SND.last?' (último: '+SND.last+')':''),ctx&&S.a.fad<.03&&S.b.fad<.03&&'volúmenes a cero',(scr.a||scr.b)&&'plato tocado',(K.a.brk||K.b.brk)&&'freno apretado',...sndInfo()].filter(Boolean).join(' · ')}
 setHw('off');
 setInterval(()=>{if($('#hwV').classList.contains('open'))hwDiag()},700);
 $('#hw').addEventListener('click',()=>{setHw(hwState,hwNames);openVeil($('#hwV'),$('#hwC'))});
