@@ -516,7 +516,12 @@ html.fit:not(.port) header .tabs button{min-height:28px;padding:2px 10px}
 @media(max-width:700px){.rm{border-radius:20px}}
 :root[data-skin=brawl] .rmbrand b,:root[data-skin=brawl] .rmplay{font-family:"Lilita One","Baloo 2",sans-serif;font-weight:400}
 </style>
-<style>/* pantalla completa: todos los botones en una fila */
+<style>/* la mesa a lo ancho: el hueco de los platos se lo llevan los pads y el tempo */
+html.ancha .fitw{padding:0}html.ancha .mesa{max-width:none;margin:0 auto;border-radius:22px;padding:8px;gap:8px;box-shadow:none}
+html.ancha footer{display:none}
+html.ancha .deck{align-content:stretch;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-columns:minmax(96px,.62fr) minmax(0,1.5fr) minmax(84px,.5fr)}
+html.ancha .align{white-space:nowrap}html.ancha .ba{justify-content:flex-end}html.ancha .jog .tt{max-width:min(380px,44vh)!important}html.ancha .trn{width:auto}html.ancha .trn .w{flex:1;max-height:76px}html.ancha .trn .tb{height:100%}html.ancha .pads{grid-template-rows:1fr 1fr}
+/* pantalla completa: todos los botones en una fila */
 :fullscreen header h1{display:none}@media(min-width:1000px){:fullscreen header{flex-wrap:nowrap;gap:8px;padding:6px 12px;max-width:none;justify-content:center}:fullscreen header button:not(.q):not(.skb){padding-inline:14px;font-size:14px;white-space:nowrap}}
 @media(display-mode:fullscreen){header h1{display:none}@media(min-width:1000px){header{flex-wrap:nowrap;gap:8px;padding:6px 12px;max-width:none;justify-content:center}header button:not(.q):not(.skb){padding-inline:14px;font-size:14px;white-space:nowrap}}}
 </style>
@@ -697,7 +702,10 @@ $('#mesa').innerHTML=`<section class="pant" aria-label="Pantalla de las cancione
 /* encajar la mesa entera en pantallas pequeñas */
 function fitMesa(){const R=document.documentElement,m=$('#mesa'),W=innerWidth,H=innerHeight;
  const small=W<1000||H<560;R.classList.toggle('fit',small);R.classList.toggle('port',H>W);
- if(!small){m.style.zoom='';if(W>H){const top=m.getBoundingClientRect().top+scrollY,mh=m.offsetHeight;if(top+mh>H-6)m.style.zoom=Math.max(.6,(H-top-10)/mh)}return}
+ R.classList.toggle('ancha',!small&&W>H);m.style.width='';
+ /* tablet y PC en horizontal: la escala sale del alto y el ancho se estira hasta los bordes (sin pasar de 2,3 veces el alto) */
+ if(!small){m.style.zoom='';if(W>H&&m.offsetHeight){const hd=$('header'),top=hd.offsetTop+hd.offsetHeight,h=H-top-8;
+  for(let i=0;i<3;i++){const z=Math.max(.6,Math.min(1.6,h/m.offsetHeight));m.style.width=Math.min(W-12,h*2.3)/z+'px';m.style.zoom=z;m.style.minHeight=''}}return}
  m.style.zoom=1;const mh=m.offsetHeight,hh=$('header').offsetHeight+(H>W?$('.rot').offsetHeight:0)+12;
  let z=(W-16)/1240;if(H<=W)z=Math.min(z,(H-hh)/mh);m.style.zoom=Math.max(.2,Math.min(1,z));}
 /* pantalla completa: el mismo botón entra y sale; se esconde si el navegador no la tiene */
@@ -707,6 +715,7 @@ function fitMesa(){const R=document.documentElement,m=$('#mesa'),W=innerWidth,H=
  document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement,t=on?'Salir de pantalla completa':'Pantalla completa';
   b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',t);b.title=t;b.querySelector('path').setAttribute('d',on?PX:PF);setTimeout(fitMesa,200)})}
 addEventListener('resize',fitMesa);addEventListener('orientationchange',()=>setTimeout(fitMesa,200));fitMesa();setTimeout(fitMesa,300);
+for(const id of['qtg','tabRm'])$('#'+id).addEventListener('click',()=>setTimeout(fitMesa,60));
 $('#qtg').addEventListener('click',e=>{const off=document.body.classList.toggle('help-off');e.currentTarget.textContent=off?'Mostrar los ?':'Ocultar los ?';e.currentTarget.setAttribute('aria-pressed',!off)});
 /* controles que imitan la Hercules (sin sonido propio todavía) */
 document.addEventListener('click',e=>{const m=e.target.closest('.mode');if(m){modeBtn(m.dataset.d,+m.dataset.m);return}
