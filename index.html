@@ -580,6 +580,7 @@ html.ancha .align{white-space:nowrap}html.ancha .ba{justify-content:flex-end}htm
     <p id="libP">Elige una canción y pulsa A o B para ponerla en ese plato.</p>
     <ul id="libL"></ul>
     <button class="addb" id="libAdd">Buscar canciones en la tablet</button>
+    <p class="adult" id="libSD" hidden>¿Están en una tarjeta SD? En la ventana que se abre, toca las tres rayitas ☰ de arriba y elige la tarjeta. <button id="libAdd2" style="display:inline;width:auto;min-height:0;padding:6px 12px;font-size:14px;margin:4px 0 0">Buscar de otra forma</button></p>
     <h3>Mis mezclas</h3>
     <ul id="mixL"></ul><p class="none" id="mixN">Aún no has grabado ninguna mezcla. Pulsa ⏺ Grabar, arriba, y mezcla.</p>
     <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
@@ -1129,9 +1130,13 @@ function openLib(d){libDeck=d||null;$('#libP').textContent=d?`Elige una canción
 $('#libAdd').addEventListener('click',async()=>{
  if(/Android/i.test(navigator.userAgent)&&window.showOpenFilePicker){
   try{const hs=await showOpenFilePicker({multiple:true,types:[{description:'Música',accept:{'audio/*':['.mp3','.wav','.ogg','.m4a','.flac','.aac']}}]});
-   return addSongs(await Promise.all(hs.map(h=>h.getFile())))}
-  catch(e){if(e.name==='AbortError')return;console.warn(e)}}
+   const rs=await Promise.allSettled(hs.map(h=>h.getFile())),ok=rs.filter(r=>r.status==='fulfilled').map(r=>r.value);
+   if(ok.length<hs.length)toast(ok.length?'Algunas canciones no se han podido leer.':'No he podido leer esas canciones. Prueba con «Buscar de otra forma».');
+   return addSongs(ok)}
+  catch(e){if(e.name==='AbortError')return;console.warn(e);toast('Ese buscador ha fallado. Prueba con «Buscar de otra forma».')}}
  $('#file').click()});
+$('#libSD').hidden=!/Android/i.test(navigator.userAgent);
+$('#libAdd2').addEventListener('click',()=>$('#file').click());
 $('#file').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';addSongs(fs)});
 function addSongs(fs){if(!fs.length)return;
  let first=null;for(const f of fs){const s={id:Date.now()+Math.random(),name:f.name.replace(/\.[^.]+$/,''),blob:f,bpm:0};LIB.push(s);libSave(s);first=first||s}
@@ -1156,7 +1161,7 @@ function setHw(st,names){hwState=st;const t=HWTXT[st];$('#hwT').textContent=t[0]
  $('#hwP').textContent=t[1]+(names?' ('+names+')':'');$('#hwA').textContent=st==='blocked'&&location.protocol==='https:'?'Para mayores: falta el permiso de dispositivos MIDI. En Chrome, toca el icono a la izquierda de la dirección, entra en Permisos, permite los dispositivos MIDI y pulsa Buscar otra vez.':t[2];hwDiag()}
 /* datos para una foto: cómo se abrió la página, permiso, error y mensajes recibidos */
 const HWOPEN={'https:':'página web','http:':'página web sin https','file:':'archivo de Chrome','content:':'archivo abierto desde otra app'};
-function hwDiag(){$('#hwD').textContent='Datos: '+['versión 28-dic b',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n,ctx&&'sonido '+({running:'en marcha',suspended:'parado',interrupted:'interrumpido'}[ctx.state]||ctx.state),'imagen '+Math.round(1000/media)+' por segundo',ctx&&'cortes '+SND.cuts+(SND.last?' (último: '+SND.last+')':''),ctx&&S.a.fad<.03&&S.b.fad<.03&&'volúmenes a cero',(scr.a||scr.b)&&'plato tocado',(K.a.brk||K.b.brk)&&'freno apretado'].filter(Boolean).join(' · ')}
+function hwDiag(){$('#hwD').textContent='Datos: '+['versión 28-dic c',HWOPEN[location.protocol]||location.protocol,'MIDI '+(navigator.requestMIDIAccess?'sí':'no'),'estado '+hwState,HW.err&&'error '+HW.err,'mensajes '+HW.n,ctx&&'sonido '+({running:'en marcha',suspended:'parado',interrupted:'interrumpido'}[ctx.state]||ctx.state),'imagen '+Math.round(1000/media)+' por segundo',ctx&&'cortes '+SND.cuts+(SND.last?' (último: '+SND.last+')':''),ctx&&S.a.fad<.03&&S.b.fad<.03&&'volúmenes a cero',(scr.a||scr.b)&&'plato tocado',(K.a.brk||K.b.brk)&&'freno apretado'].filter(Boolean).join(' · ')}
 setHw('off');
 setInterval(()=>{if($('#hwV').classList.contains('open'))hwDiag()},700);
 $('#hw').addEventListener('click',()=>{setHw(hwState,hwNames);openVeil($('#hwV'),$('#hwC'))});
